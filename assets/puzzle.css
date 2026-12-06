@@ -107,6 +107,14 @@ textarea.inp{height:110px;padding:12px 14px;resize:vertical}
 .prow b{text-align:right;overflow-wrap:anywhere}
 .fgh{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--b);margin-top:6px}
 .pnote{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--bt);color:var(--bd);font-size:12px;font-weight:700}
+.cgvbox{max-height:min(46vh,380px);overflow:auto;border:1px solid var(--line);border-radius:14px;padding:4px 16px 14px;background:var(--bg);overscroll-behavior:contain}
+.cgv{font-size:13.5px;line-height:1.6;color:#2C3942}
+.cgv h3{font-size:15px;font-weight:800;color:var(--ink);margin:16px 0 6px}
+.cgv p{margin:0 0 8px}.cgv ul{margin:4px 0 8px;padding-left:20px}.cgv li{margin-bottom:4px}
+mark.todo{background:var(--yt);color:var(--yd);font-weight:700;padding:0 4px;border-radius:4px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:600;line-height:1.45;cursor:pointer}
+.chk input{width:20px;height:20px;margin:1px 0 0;flex:0 0 20px;accent-color:var(--b);cursor:pointer}
+.sheet.cgvm{max-width:640px}
 .hs{display:flex;flex-wrap:wrap;gap:10px;max-width:540px}
 .hs .sbox{flex:1 1 220px;height:52px;border:0}
 .hs .btn{height:52px}
