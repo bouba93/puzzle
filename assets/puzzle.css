@@ -103,6 +103,10 @@ textarea.inp{height:110px;padding:12px 14px;resize:vertical}
 .tag{align-self:flex-start;padding:6px 12px;border-radius:999px;background:var(--y);color:var(--ink);font-size:11px;font-weight:800;letter-spacing:.05em}
 .hero h1{font-size:clamp(26px,4vw,38px);line-height:1.12;font-weight:800;letter-spacing:-.02em}
 .hero p{max-width:460px;font-size:15px;line-height:1.55;color:#D5E7F4}
+.hero .hsub{max-width:none;font-size:clamp(18px,2.4vw,24px);line-height:1.2;font-weight:800;color:var(--y);margin-top:-6px}
+.prow b{text-align:right;overflow-wrap:anywhere}
+.fgh{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--b);margin-top:6px}
+.pnote{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--bt);color:var(--bd);font-size:12px;font-weight:700}
 .hs{display:flex;flex-wrap:wrap;gap:10px;max-width:540px}
 .hs .sbox{flex:1 1 220px;height:52px;border:0}
 .hs .btn{height:52px}
