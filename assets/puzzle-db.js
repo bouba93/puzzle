@@ -24,6 +24,7 @@ function call(name,a){a=a||{};
   epalert:['toggle_episode_alert',{p_episode:a.episode}],
   suggest:['suggest_emission',{p_kind:a.kind||'Sujet',p_name:a.name||null,p_phone:a.phone||null,p_message:a.message}],
   cgv:['accept_terms',{p_version:a.version}],
+  private:['save_private_profile',{p_data:a}],
   logout:['delete_my_data',{}]
  }[name];
  if(!m)return Promise.resolve(null);

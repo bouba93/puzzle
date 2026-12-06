@@ -428,7 +428,8 @@ var F={
   if(age&&(+age<18||+age>99)){er.textContent='L\'âge doit être compris entre 18 et 99 ans.';return}
   if(exp&&(+exp<0||+exp>60)){er.textContent='Expérience : entre 0 et 60 ans.';return}
   var u=S.user;u.prenom=pr;u.nom=g('nom');u.name=(pr+' '+u.nom).trim();u.age=age;u.job=g('job');u.exp=exp;u.phone=ph?ph.replace(/(\d{3})(\d{2})(\d{2})(\d{2})/,'$1 $2 $3 $4'):'';
-  u.q=d.get('q');u.addr=g('addr');u.idType=g('idType');u.idNum=g('idNum');u.pay=g('pay');u.bank=g('bank');u.iban=g('iban');u.assur=g('assur');u.assurNum=g('assurNum');save();db('member',memberData());closeModal();updShell();draw(false);AFTER.profil();toast('Profil mis à jour')},
+  u.q=d.get('q');u.addr=g('addr');u.idType=g('idType');u.idNum=g('idNum');u.pay=g('pay');u.bank=g('bank');u.iban=g('iban');u.assur=g('assur');u.assurNum=g('assurNum');save();
+  db('private',{prenom:u.prenom,nom:u.nom,age:u.age,job:u.job,exp:u.exp,addr:u.addr,idType:u.idType,idNum:u.idNum,pay:u.pay,bank:u.bank,iban:u.iban,assur:u.assur,assurNum:u.assurNum});db('member',memberData());closeModal();updShell();draw(false);AFTER.profil();toast('Profil mis à jour')},
  privacy:function(d){S.priv={discret:!!d.get('discret'),hide:!!d.get('hide'),notif:!!d.get('notif')};save();db('settings',{privacy:S.priv,interview:S.interview||null});closeModal();toast('Préférences de confidentialité enregistrées','lock')}
 };
 document.addEventListener('click',function(e){var t=e.target.closest('[data-a]');if(!t)return;var fn=A[t.getAttribute('data-a')];if(!fn)return;e.preventDefault();fn(t.getAttribute('data-v'),t,e)});
