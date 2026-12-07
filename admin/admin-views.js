@@ -44,13 +44,14 @@ var NAV=[
  ['PILOTAGE'],['','Vue d\'ensemble','home'],
  ['UTILISATEURS'],['membres','Membres','users'],['prestataires','Prestataires','tool'],['rencontres','Rencontres','heart'],
  ['ACTIVITÉ'],['besoins','Besoins','brief','needs_open'],['reservations','Réservations','cal','bookings_pending'],['messages','Messages','chat'],['signalements','Signalements','flag','reports_open'],
+ ['FINANCES','fin'],['tresorerie','Trésorerie','wallet',null,'fin'],['factures','Factures','doc',null,'fin'],['encaissements','Encaissements','in',null,'fin'],['paiements','Paiements','outm',null,'fin'],
  ['CONTENU'],['emission','Émission','tv','suggestions_new'],['avis','Avis clients','star'],
  ['CONFORMITÉ'],['cgv','CGV','doc'],['journal','Journal des actions','list'],['admins','Administrateurs','key']
 ];
-var TITLES={'':['Vue d\'ensemble','La plateforme en un coup d\'œil'],membres:['Membres','Comptes, vérification et suspension'],prestataires:['Prestataires','Profils affichés dans « Talents & services »'],rencontres:['Rencontres','Profils de l\'espace Rencontres'],besoins:['Besoins','Demandes publiées par les membres'],reservations:['Réservations','Demandes de rendez-vous avec les prestataires'],messages:['Messages','Conversations entre membres et contacts'],signalements:['Signalements','Profils signalés par les membres'],emission:['Émission','Épisodes et propositions de sujets'],avis:['Avis clients','Modération des avis sur les prestataires'],cgv:['Conditions générales','Suivi des acceptations'],journal:['Journal des actions','Toutes les modifications faites par les admins'],admins:['Administrateurs','Comptes et rôles de l\'équipe']};
+var TITLES={'':['Vue d\'ensemble','La plateforme en un coup d\'œil'],membres:['Membres','Comptes, vérification et suspension'],prestataires:['Prestataires','Profils affichés dans « Talents & services »'],rencontres:['Rencontres','Profils de l\'espace Rencontres'],besoins:['Besoins','Demandes publiées par les membres'],reservations:['Réservations','Demandes de rendez-vous avec les prestataires'],messages:['Messages','Conversations entre membres et contacts'],signalements:['Signalements','Profils signalés par les membres'],emission:['Émission','Épisodes et propositions de sujets'],avis:['Avis clients','Modération des avis sur les prestataires'],cgv:['Conditions générales','Suivi des acceptations'],tresorerie:['Trésorerie','Soldes, flux et virements entre comptes'],factures:['Factures','Facturation clients et suivi des paiements'],encaissements:['Encaissements','Argent reçu par Puzzle'],paiements:['Paiements','Dépenses et règlements fournisseurs'],journal:['Journal des actions','Toutes les modifications faites par les admins'],admins:['Administrateurs','Comptes et rôles de l\'équipe']};
 function shell(){var s=P.session()||{};
  $('#app').innerHTML='<div class="shell"><aside class="side"><div class="brand">'+P.logo(26)+'Puzzle <small>ADMIN</small></div><nav class="nav" aria-label="Menu admin">'+
- NAV.map(function(n){if(n.length===1)return '<div class="grp">'+n[0]+'</div>';return '<a href="#/'+n[0]+'" data-nav="'+n[0]+'">'+ic(n[2],17)+'<span>'+n[1]+'</span>'+(n[3]?'<span class="cnt" data-cnt="'+n[3]+'"></span>':'')+'</a>'}).join('')+
+ NAV.filter(function(n){return (n[4]!=='fin'&&n[1]!=='fin')||canSensitive()}).map(function(n){if(n.length===1||n[1]==='fin')return '<div class="grp">'+n[0]+'</div>';return '<a href="#/'+n[0]+'" data-nav="'+n[0]+'">'+ic(n[2],17)+'<span>'+n[1]+'</span>'+(n[3]?'<span class="cnt" data-cnt="'+n[3]+'"></span>':'')+'</a>'}).join('')+
  '</nav><div class="me"><span class="av">'+P.initials(s.email)+'</span><div style="min-width:0"><b title="'+esc(s.email)+'">'+esc(s.email)+'</b><span>'+esc(ROLE_L[P.role]||P.role)+'</span></div><button data-logout aria-label="Se déconnecter" title="Se déconnecter">'+ic('out',17)+'</button></div></aside>'+
  '<div class="main"><header class="top"><div><h1 id="ttl"></h1><div class="sub" id="sub"></div></div><span class="sp"></span><a class="btn btn-o" href="'+P.SITE+'" target="_blank" rel="noopener">'+ic('ext',15)+' Voir le site</a><button class="btn btn-o" data-refresh>'+ic('refresh',15)+' Actualiser</button></header><main class="wrap" id="view"></main></div></div>';
  $('[data-logout]').addEventListener('click',function(){P.logout('Vous êtes déconnecté.')});
@@ -60,7 +61,8 @@ function loadStats(force){if(!force&&stats&&Date.now()-statsAt<30000)return Prom
 function badges(){if(!stats)return;$$('[data-cnt]').forEach(function(b){var v=stats[b.getAttribute('data-cnt')];b.textContent=v?v:''})}
 function loadCats(){return CATS.length?Promise.resolve(CATS):P.list('categories','select=name,sort_order&order=sort_order').then(function(r){CATS=(r||[]).map(function(c){return c.name});return CATS})}
 var V={};
-function route(){var h=location.hash.replace(/^#\/?/,'').split('/'),name=h[0]||'';if(!V[name])name='';
+var FIN=['tresorerie','factures','encaissements','paiements'];
+function route(){var h=location.hash.replace(/^#\/?/,'').split('/'),name=h[0]||'';if(!V[name]||(FIN.indexOf(name)>-1&&!canSensitive()))name='';
  if(!$('.shell'))shell();
  $$('[data-nav]').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-nav')===name)});
  var t=TITLES[name]||['',''];$('#ttl').textContent=t[0];$('#sub').textContent=t[1];document.title=t[0]+' · Puzzle Admin';
@@ -151,7 +153,8 @@ function memberDrawer(id,after){
 function needPill(s){return {publie:pill('Publié','b'),en_cours:pill('En cours','y'),pourvu:pill('Pourvu','g'),annule:pill('Annulé','n')}[s]||pill(s)}
 function bookPill(s){return {en_attente:pill('En attente','y'),confirmee:pill('Confirmée','b'),terminee:pill('Terminée','g'),annulee:pill('Annulée','n')}[s]||pill(s)}
 function convWith(c){return c.kind==='service'?(c.providers&&c.providers.full_name||'Prestataire'):c.kind==='rencontre'?(c.dating_profiles&&c.dating_profiles.first_name||'Profil Rencontres'):'Équipe Puzzle'}
-P._h={needPill:needPill,bookPill:bookPill,convWith:convWith,cnt:cnt,memberDrawer:memberDrawer,loadCats:loadCats,CATS:function(){return CATS},QUARTIERS:QUARTIERS,V:V,ACT_L:ACT_L,TBL_L:TBL_L,ROLE_L:ROLE_L,isSuper:isSuper,canSensitive:canSensitive,stale:function(){statsAt=0},route:route,start:start,renderLogin:renderLogin};
+TBL_L.finance_settings='Paramètres de facturation';TBL_L.finance_accounts='Compte de trésorerie';TBL_L.invoices='Facture';TBL_L.invoice_lines='Ligne de facture';TBL_L.receipts='Encaissement';TBL_L.payments='Paiement';TBL_L.transfers='Virement';
+P._h={memberCell:null,needPill:needPill,bookPill:bookPill,convWith:convWith,cnt:cnt,memberDrawer:memberDrawer,loadCats:loadCats,CATS:function(){return CATS},QUARTIERS:QUARTIERS,V:V,ACT_L:ACT_L,TBL_L:TBL_L,ROLE_L:ROLE_L,isSuper:isSuper,canSensitive:canSensitive,stale:function(){statsAt=0},route:route,start:start,renderLogin:renderLogin};
 })();
 (function(){
 'use strict';
