@@ -53,7 +53,19 @@ function authMsg(j){var m=(j.error_description||j.msg||j.message||j.error||'').t
  return m||'Une erreur est survenue.'}
 function withExpiry(j){if(!j.expires_at)j.expires_at=Math.floor(Date.now()/1000)+(j.expires_in||3600);return {access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at,email:(j.user&&j.user.email)||(S&&S.email)}}
 P.signIn=function(email,pw){return authFetch('token?grant_type=password',{email:email,password:pw}).then(function(j){saveSession(withExpiry(j));return S})};
-P.signUp=function(email,pw){return authFetch('signup',{email:email,password:pw})};
+P.signUp=function(email,pw){return authFetch('signup?redirect_to='+encodeURIComponent(location.origin+'/'),{email:email,password:pw})};
+/* Lien de connexion direct par e-mail (sans mot de passe) et réinitialisation */
+P.magicLink=function(email){return authFetch('otp?redirect_to='+encodeURIComponent(location.origin+'/'),{email:email,create_user:false})};
+P.recover=function(email){return authFetch('recover?redirect_to='+encodeURIComponent(location.origin+'/'),{email:email})};
+P.setPassword=function(pw){if(!S)return Promise.reject(new Error('Session absente'));
+ return fetch(SB+'/auth/v1/user',{method:'PUT',headers:{'apikey':KEY,'Authorization':'Bearer '+S.access_token,'Content-Type':'application/json'},body:JSON.stringify({password:pw})}).then(function(r){return r.text().then(function(t){var j={};try{j=t?JSON.parse(t):{}}catch(e){}if(!r.ok)throw new Error(authMsg(j));return j})})};
+/* Retour d'un lien reçu par e-mail : la session arrive dans l'adresse (#access_token=…) */
+P.fromLink=function(){var h=location.hash.replace(/^#/,'');if(!/(access_token|error_description)=/.test(h))return null;var q=new URLSearchParams(h);
+ history.replaceState(null,'',location.pathname+location.search);
+ if(q.get('error_description'))return {error:/expired|invalid/i.test(q.get('error_code')+q.get('error_description'))?'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.':q.get('error_description')};
+ saveSession({access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),expires_at:+q.get('expires_at')||Math.floor(Date.now()/1000)+(+q.get('expires_in')||3600),email:null});
+ try{var p=JSON.parse(atob(q.get('access_token').split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));S.email=p.email;saveSession(S)}catch(e){}
+ return {type:q.get('type')||'magiclink'}};
 function refresh(){if(!S||!S.refresh_token)return Promise.reject(new Error('no session'));return authFetch('token?grant_type=refresh_token',{refresh_token:S.refresh_token}).then(function(j){saveSession(withExpiry(j));return S})}
 P.logout=function(msg){var t=S&&S.access_token;saveSession(null);P.role=null;if(t)authFetch('logout',{},t).catch(function(){});P.onLogout&&P.onLogout(msg)};
 P.session=function(){return S};

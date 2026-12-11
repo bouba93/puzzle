@@ -179,4 +179,20 @@ pre.json{margin:0;padding:12px;border-radius:10px;background:var(--ink);color:#D
 .toast{animation-name:toastin}@keyframes toastin{from{opacity:0;transform:translateY(8px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (max-width:1100px){.g2,.g3{grid-template-columns:1fr}.login{grid-template-columns:1fr}.login-l{display:none}}
-@media (max-width:820px){.side{display:none}.wrap,.top{padding-left:16px;padding-right:16px}}
+.menu-btn{display:none}
+.linkbtn{color:var(--b);font-weight:700;font-size:13px;text-align:center;padding:6px}
+.linkbtn:hover{text-decoration:underline}
+.sep{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px;font-weight:700}.sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--line)}
+@media (max-width:820px){
+ .side{display:none;position:fixed;left:0;top:0;bottom:0;z-index:80;width:min(280px,86vw);box-shadow:20px 0 50px rgba(20,33,43,.35)}
+ .side.open{display:flex}
+ .menu-btn{display:inline-flex}
+ .wrap,.top{padding-left:14px;padding-right:14px}
+ .top{flex-wrap:wrap;gap:10px}.top h1{font-size:17px}.top .sub{display:none}
+ .top .btn:not(.menu-btn){padding:0 10px}.top .btn .lbl{display:none}
+ .login-r{padding:28px 20px}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpi b{font-size:22px}
+ .search{min-width:0;flex:1 1 100%}.tools select.inp{flex:1 1 140px;min-width:0}
+ .form{grid-template-columns:1fr}.kv{grid-template-columns:120px 1fr}
+ .drawer,.drawer.wide{width:100vw}.dh,.db,.df{padding-left:16px;padding-right:16px}.df{flex-wrap:wrap}
+}

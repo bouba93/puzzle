@@ -18,11 +18,17 @@ function renderLogin(msg,tab){
  '<section class="login-r"><div class="login-c"><div class="tabs" role="tablist"><button role="tab" class="'+(tab==='in'?'on':'')+'" data-tab="in">Se connecter</button><button role="tab" class="'+(tab==='up'?'on':'')+'" data-tab="up">Activer mon accès</button></div>'+
  (msg?'<div class="note '+(msg.c||'y')+'">'+ic(msg.c==='g'?'check':'lock',16)+'<span>'+esc(msg.t)+'</span></div>':'')+
  (tab==='in'?
-  '<h2>Connexion</h2><form id="lf" class="sec" novalidate><label class="fld">Adresse e-mail<input class="inp" type="email" name="email" autocomplete="username" required></label><label class="fld">Mot de passe<input class="inp" type="password" name="pw" autocomplete="current-password" required></label><span class="err" id="lerr" role="alert"></span><button class="btn btn-p btn-w" style="height:44px">Se connecter</button></form>'
+  '<h2>Connexion</h2><form id="lf" class="sec" novalidate><label class="fld">Adresse e-mail<input class="inp" type="email" name="email" autocomplete="username" required></label><label class="fld">Mot de passe<input class="inp" type="password" name="pw" autocomplete="current-password" required></label><span class="err" id="lerr" role="alert"></span><button class="btn btn-p btn-w" style="height:44px">Se connecter</button></form>'+
+  '<div class="sep">ou</div><button class="btn btn-o btn-w" style="height:44px" data-magic>'+ic('chat',16)+' Recevoir un lien de connexion par e-mail</button><button class="linkbtn" data-forgot>Mot de passe oublié ?</button>'
  :'<h2>Activer mon accès</h2><p class="muted" style="line-height:1.5;font-size:13px">Première connexion ? Choisissez votre mot de passe avec l\'adresse e-mail déclarée comme administrateur. Vous recevrez un e-mail de confirmation à ouvrir avant de vous connecter.</p>'+
   '<form id="uf" class="sec" novalidate><label class="fld">Adresse e-mail<input class="inp" type="email" name="email" autocomplete="username" required></label><label class="fld">Mot de passe<input class="inp" type="password" name="pw" autocomplete="new-password" minlength="10" required><small>10 caractères minimum, avec au moins une lettre et un chiffre.</small></label><label class="fld">Confirmer le mot de passe<input class="inp" type="password" name="pw2" autocomplete="new-password" required></label><span class="err" id="uerr" role="alert"></span><button class="btn btn-p btn-w" style="height:44px">Créer mon accès</button></form>')+
  '</div></section></div>';
  $$('[data-tab]').forEach(function(b){b.addEventListener('click',function(){renderLogin(null,b.getAttribute('data-tab'))})});
+ function mailOf(){var e=($('#lf [name=email]')||{}).value;e=(e||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){$('#lerr').textContent='Saisissez d\'abord votre adresse e-mail ci-dessus.';$('#lf [name=email]').focus();return null}return e}
+ var mg=$('[data-magic]');if(mg)mg.addEventListener('click',function(){var e=mailOf();if(!e)return;mg.disabled=true;
+  P.magicLink(e).then(function(){renderLogin({t:'Si cette adresse a un accès administrateur, un lien de connexion vient d\'y être envoyé. Ouvrez-le sur cet appareil : il vous connecte directement.',c:'g'},'in')},function(x){mg.disabled=false;$('#lerr').textContent=x.message})});
+ var fg=$('[data-forgot]');if(fg)fg.addEventListener('click',function(){var e=mailOf();if(!e)return;fg.disabled=true;
+  P.recover(e).then(function(){renderLogin({t:'Un e-mail pour choisir un nouveau mot de passe a été envoyé à '+e+'. Ouvrez le lien sur cet appareil.',c:'g'},'in')},function(x){fg.disabled=false;$('#lerr').textContent=x.message})});
  var lf=$('#lf');if(lf)lf.addEventListener('submit',function(e){e.preventDefault();var em=lf.email.value.trim().toLowerCase(),pw=lf.pw.value,er=$('#lerr'),bt=lf.querySelector('button');
   if(!em||!pw){er.textContent='Renseignez votre e-mail et votre mot de passe.';return}bt.disabled=true;bt.innerHTML='<span class="spin"></span>';er.textContent='';
   P.signIn(em,pw).then(function(){return P.rpc('admin_role')}).then(function(r){if(!r){P.logout();renderLogin({t:'Ce compte n\'a pas les droits d\'administration.',c:'r'});return}P.role=r;start()})
@@ -53,9 +59,11 @@ function shell(){var s=P.session()||{};
  $('#app').innerHTML='<div class="shell"><aside class="side"><div class="brand">'+P.logo(26)+'Puzzle <small>ADMIN</small></div><nav class="nav" aria-label="Menu admin">'+
  NAV.filter(function(n){return (n[4]!=='fin'&&n[1]!=='fin')||canSensitive()}).map(function(n){if(n.length===1||n[1]==='fin')return '<div class="grp">'+n[0]+'</div>';return '<a href="#/'+n[0]+'" data-nav="'+n[0]+'">'+ic(n[2],17)+'<span>'+n[1]+'</span>'+(n[3]?'<span class="cnt" data-cnt="'+n[3]+'"></span>':'')+'</a>'}).join('')+
  '</nav><div class="me"><span class="av">'+P.initials(s.email)+'</span><div style="min-width:0"><b title="'+esc(s.email)+'">'+esc(s.email)+'</b><span>'+esc(ROLE_L[P.role]||P.role)+'</span></div><button data-logout aria-label="Se déconnecter" title="Se déconnecter">'+ic('out',17)+'</button></div></aside>'+
- '<div class="main"><header class="top"><div><h1 id="ttl"></h1><div class="sub" id="sub"></div></div><span class="sp"></span><a class="btn btn-o" href="'+P.SITE+'" target="_blank" rel="noopener">'+ic('ext',15)+' Voir le site</a><button class="btn btn-o" data-refresh>'+ic('refresh',15)+' Actualiser</button></header><main class="wrap" id="view"></main></div></div>';
+ '<div class="main"><header class="top"><button class="btn btn-o menu-btn" data-menu aria-label="Ouvrir le menu">'+ic('list',17)+'</button><div><h1 id="ttl"></h1><div class="sub" id="sub"></div></div><span class="sp"></span><a class="btn btn-o" href="'+P.SITE+'" target="_blank" rel="noopener">'+ic('ext',15)+'<span class="lbl">Voir le site</span></a><button class="btn btn-o" data-refresh>'+ic('refresh',15)+'<span class="lbl">Actualiser</span></button></header><main class="wrap" id="view"></main></div></div>';
  $('[data-logout]').addEventListener('click',function(){P.logout('Vous êtes déconnecté.')});
  $('[data-refresh]').addEventListener('click',function(){statsAt=0;route()});
+ $('[data-menu]').addEventListener('click',function(e){e.stopPropagation();$('.side').classList.toggle('open')});
+ document.addEventListener('click',function(e){var sd=$('.side');if(sd&&sd.classList.contains('open')&&(e.target.closest('.nav a')||!e.target.closest('.side')))sd.classList.remove('open')});
 }
 function loadStats(force){if(!force&&stats&&Date.now()-statsAt<30000)return Promise.resolve(stats);return P.rpc('admin_stats').then(function(s){stats=s;statsAt=Date.now();badges();return s})}
 function badges(){if(!stats)return;$$('[data-cnt]').forEach(function(b){var v=stats[b.getAttribute('data-cnt')];b.textContent=v?v:''})}
@@ -408,6 +416,11 @@ V.admins=function(v){var sup=H.isSuper();
  return reload()};
 
 /* ================= DÉMARRAGE ================= */
-if(P.session()){P.rpc('admin_role').then(function(r){if(!r){P.logout('Ce compte n\'a pas les droits d\'administration.');return}P.role=r;H.start()},function(){P.logout('Session expirée, reconnectez-vous.')})}
-else H.renderLogin();
+function askNewPassword(){$('#app').innerHTML='<div class="login"><section class="login-r" style="grid-column:1/-1"><div class="login-c"><div class="brand">'+P.logo(28)+'Puzzle <small>ADMIN</small></div><h2>Nouveau mot de passe</h2><p class="muted" style="font-size:13px">Pour '+esc((P.session()||{}).email||'')+'</p><form id="npf" class="sec" novalidate><label class="fld">Nouveau mot de passe<input class="inp" type="password" name="pw" autocomplete="new-password" required><small>10 caractères minimum, avec lettres et chiffres.</small></label><label class="fld">Confirmer<input class="inp" type="password" name="pw2" autocomplete="new-password" required></label><span class="err" id="nperr" role="alert"></span><button class="btn btn-p btn-w" style="height:44px">Enregistrer et entrer</button></form></div></section></div>';
+ var f=$('#npf');f.addEventListener('submit',function(e){e.preventDefault();var pw=f.pw.value,er=$('#nperr');if(pw.length<10||!/[A-Za-z]/.test(pw)||!/\d/.test(pw)){er.textContent='Mot de passe : 10 caractères minimum, avec lettres et chiffres.';return}if(pw!==f.pw2.value){er.textContent='Les deux mots de passe ne correspondent pas.';return}
+  P.setPassword(pw).then(function(){P.toast('Mot de passe enregistré');boot()},function(x){er.textContent=x.message})})}
+function boot(){if(P.session()){P.rpc('admin_role').then(function(r){if(!r){P.logout('Ce compte n\'a pas les droits d\'administration.');return}P.role=r;H.start()},function(){P.logout('Session expirée, reconnectez-vous.')})}
+else H.renderLogin()}
+var link=P.fromLink();
+if(link&&link.error)H.renderLogin({t:link.error,c:'r'});else if(link&&link.type==='recovery')askNewPassword();else boot();
 })();
