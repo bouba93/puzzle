@@ -196,3 +196,9 @@ pre.json{margin:0;padding:12px;border-radius:10px;background:var(--ink);color:#D
  .form{grid-template-columns:1fr}.kv{grid-template-columns:120px 1fr}
  .drawer,.drawer.wide{width:100vw}.dh,.db,.df{padding-left:16px;padding-right:16px}.df{flex-wrap:wrap}
 }
+/* Afficher / masquer le mot de passe */
+.pw-wrap{position:relative;display:block}
+.pw-wrap .inp{padding-right:42px}
+.pw-eye{position:absolute;top:0;right:0;height:40px;width:40px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:#6B7A86;cursor:pointer;border-radius:0 10px 10px 0}
+.pw-eye:hover{color:var(--b)}
+.pw-eye:focus-visible{outline:2px solid var(--b);outline-offset:-2px}
