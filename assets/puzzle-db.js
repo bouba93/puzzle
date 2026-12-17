@@ -31,6 +31,10 @@ function call(name,a){a=a||{};
  queue=queue.then(function(){return rpc(m[0],m[1])}).then(function(r){if(name==='logout'){try{localStorage.removeItem('puzzle-token')}catch(e){}}return r});
  return queue;
 }
+function photo(dataUrl){var t=token();if(!t)return Promise.reject(new Error('Session introuvable sur cet appareil'));
+ var job=queue.then(function(){return fetch(URL+'/functions/v1/member-photo',{method:'POST',headers:H,body:JSON.stringify(dataUrl?{token:t,image:dataUrl}:{token:t,remove:true})})
+  .then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(j.error||'Envoi impossible, réessayez');return j.url||null})})});
+ queue=job.catch(function(){});return job}
 function get(path){return fetch(URL+'/rest/v1/'+path,{headers:H}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 var load=Promise.all([
  get('providers?select=*,reviews(author_name,comment)&order=id'),
@@ -48,5 +52,5 @@ var load=Promise.all([
 }).catch(function(){return null});
 var ready=Promise.race([load,new Promise(function(r){setTimeout(function(){r(null)},3500)})]);
 function view(id){return fetch(URL+'/rest/v1/rpc/record_episode_view',{method:'POST',headers:H,body:JSON.stringify({p_episode:id}),keepalive:true}).catch(function(){})}
-window.PuzzleDB={call:call,ready:ready,view:view};
+window.PuzzleDB={call:call,ready:ready,view:view,photo:photo};
 })();

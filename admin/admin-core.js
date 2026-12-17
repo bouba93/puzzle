@@ -28,7 +28,7 @@ var HAIR={short:'M33 49C32 31 68 31 67 49C63 40 57 37 50 37C43 37 37 40 33 49Z',
 var HAT={cap:'M33 45C33 27 67 27 67 45ZM48 41H78C78 46 74 47 70 47H48Z',helmet:'M30 47C30 22 70 22 70 47ZM27 45H73V50H27Z',knot:'M62 31a5 5 0 1 0 10 0a5 5 0 1 0-10 0Z'};
 var BIB='M34 120V95H66V120ZM35 95L39 81H44L41 95ZM65 95L61 81H56L59 95Z',BEARD='M34 56C36 76 64 76 66 56C61 67 39 67 34 56Z';
 var SKIN=[['#6B4329','#5A3721'],['#8A5A3B','#774B30'],['#4E3020','#40271A']];
-P.av=function(l,fit){l=l||{};var sk=SKIN[l.s||0]||SKIN[0],sc=l.head==='scarf',bg=l.bg||'#E1EEF7',shirt=l.shirt||'#0064A2';
+P.av=function(l,fit){l=l||{};if(l.photo)return '<img src="'+esc(l.photo)+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block">';var sk=SKIN[l.s||0]||SKIN[0],sc=l.head==='scarf',bg=l.bg||'#E1EEF7',shirt=l.shirt||'#0064A2';
  var hat=sc?HAT.knot:(l.head==='cap'?HAT.cap:(l.head==='helmet'?HAT.helmet:''));
  return '<svg viewBox="0 0 100 120" preserveAspectRatio="'+(fit==='meet'?'xMidYMax meet':'xMidYMin slice')+'" aria-hidden="true"><rect width="100" height="120" fill="'+esc(bg)+'"/><circle cx="50" cy="54" r="40" fill="#fff" fill-opacity=".22"/>'+
  '<path d="M10 120C10 90 28 80 50 80C72 80 90 90 90 120Z" fill="'+esc(shirt)+'"/>'+(l.bib?'<path d="'+BIB+'" fill="'+esc(l.bib)+'"/>':'')+
@@ -80,6 +80,16 @@ function api(path,opt,retried){opt=opt||{};if(!S)return Promise.reject(new Error
   return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok){var m=(j&&(j.message||j.hint))||('Erreur '+r.status);if(r.status===403||/permission|row-level/i.test(m))m='Action refusée : droits insuffisants.';throw new Error(m)}return j})})}
 P.api=api;
 P.list=function(table,query){return api(table+'?'+(query||'select=*'))};
+/* Photos de profil : réduction dans le navigateur puis envoi dans le stockage « photos » */
+P.shrink=function(file,max){return new Promise(function(ok,ko){if(!file||!/^image\//.test(file.type))return ko(new Error('Choisissez une image (JPEG, PNG…)'));
+ var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var k=Math.min(1,(max||800)/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?ok(b):ko(new Error('Image illisible'))},'image/jpeg',.85)};im.onerror=function(){URL.revokeObjectURL(u);ko(new Error('Image illisible'))};im.src=u})};
+P.uploadPhoto=function(blob,folder,retried){if(!S)return Promise.reject(new Error('Non connecté'));
+ var path=folder+'/'+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2))+'.jpg';
+ return fetch(SB+'/storage/v1/object/photos/'+path,{method:'POST',headers:{'apikey':KEY,'Authorization':'Bearer '+S.access_token,'Content-Type':'image/jpeg'},body:blob}).then(function(r){
+  if(r.status===401&&!retried)return refresh().then(function(){return P.uploadPhoto(blob,folder,true)});
+  if(!r.ok)return r.text().then(function(t){throw new Error('Envoi de la photo impossible ('+r.status+')')});
+  return SB+'/storage/v1/object/public/photos/'+path})};
 P.insert=function(table,row){return api(table,{method:'POST',body:row,prefer:'return=representation'}).then(function(r){return r&&r[0]})};
 P.update=function(table,filter,patch){return api(table+'?'+filter,{method:'PATCH',body:patch,prefer:'return=representation'}).then(function(r){if(!r||!r.length)throw new Error('Aucune ligne modifiée (droits insuffisants ?)');return r[0]})};
 P.remove=function(table,filter){return api(table+'?'+filter,{method:'DELETE',prefer:'return=representation'}).then(function(r){if(!r||!r.length)throw new Error('Rien n\'a été supprimé (droits insuffisants ?)');return r})};

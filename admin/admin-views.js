@@ -116,7 +116,7 @@ V.membres=function(v){var t=P.table(v,{ph:'Nom, téléphone, commune…',sort:6,
   {k:'ver',label:'Vérification',options:[['1','Vérifiés'],['0','Non vérifiés']],test:function(r,x){return !!r.is_verified===(x==='1')}},
   {k:'cgv',label:'CGV',options:[['1','Acceptées'],['0','Non acceptées']],test:function(r,x){return !!r.terms_version===(x==='1')}},
   {k:'pf',label:'Profil',options:[['1','Avec nom'],['0','Visiteurs anonymes']],test:function(r,x){return !!r.full_name===(x==='1')}}],
- cols:[{label:'Membre',k:'full_name',render:function(r){return '<div class="who"><span class="ava">'+P.initials(r.full_name||'?')+'</span><span><b>'+(r.full_name?esc(r.full_name):'<span class="muted">Visiteur anonyme</span>')+'</b><span>'+P.phone(r.phone)+'</span></span></div>'}},
+ cols:[{label:'Membre',k:'full_name',render:function(r){return '<div class="who"><span class="ava">'+(r.photo_url?'<img src="'+esc(r.photo_url)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">':P.initials(r.full_name||'?'))+'</span><span><b>'+(r.full_name?esc(r.full_name):'<span class="muted">Visiteur anonyme</span>')+'</b><span>'+P.phone(r.phone)+'</span></span></div>'}},
   {label:'Commune',k:'commune',render:function(r){return esc(r.commune||'—')}},
   {label:'Objectifs',k:'goals',nosort:1,render:function(r){return (r.goals||[]).map(function(g){return pill(GOALS[g]||g,'b')}).join(' ')||'<span class="muted">—</span>'}},
   {label:'Vérifié',k:'is_verified',render:function(r){return r.is_verified?pill('Vérifié','g'):pill('Non','n')}},
@@ -176,7 +176,18 @@ var LOOK_F=[{type:'section',label:'Apparence de l\'avatar'},
  {k:'lk_bg',label:'Couleur du fond',type:'color',def:'#E1EEF7'},{k:'lk_beard',label:'Barbe',type:'bool'}];
 function lookToForm(l){l=l||{};return {lk_s:String(l.s||0),lk_head:l.head||'',lk_shirt:l.shirt||'#0064A2',lk_hc:l.hc||'#FDDE09',lk_bg:l.bg||'#E1EEF7',lk_beard:!!l.beard,_bib:l.bib}}
 function formToLook(o,old){var l={s:+o.lk_s||0,shirt:o.lk_shirt,bg:o.lk_bg};if(o.lk_head){l.head=o.lk_head;l.hc=o.lk_hc}if(o.lk_beard)l.beard=1;if(old&&old.bib)l.bib=old.bib;['lk_s','lk_head','lk_shirt','lk_hc','lk_bg','lk_beard'].forEach(function(k){delete o[k]});return l}
-function livePreview(d,fields){var pv=d.querySelector('[data-preview]');if(!pv)return;function up(){try{var o=P.readForm(d,LOOK_F);pv.innerHTML=P.av(formToLook(o),'meet')}catch(e){}}d.addEventListener('input',up);d.addEventListener('change',up);up()}
+function livePreview(d,fields){var pv=d.querySelector('[data-preview]');if(!pv)return;function up(){try{var o=P.readForm(d,LOOK_F),l=formToLook(o);if(d._photo)l.photo=d._photo;pv.innerHTML=P.av(l,'meet')}catch(e){}}d._repaint=up;d.addEventListener('input',up);d.addEventListener('change',up);up()}
+/* Bloc « Photo » des fiches prestataire et Rencontres */
+function photoHtml(){return '<div class="sec"><h3>Photo de profil</h3><p class="muted" style="font-size:13px;line-height:1.5;margin:0 0 10px">Utilisez uniquement une vraie photo de la personne, avec son accord. Sans photo, l\'avatar dessiné ci-dessous est affiché.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-o btn-sm" data-ph-pick>'+ic('plus',14)+' Choisir une photo</button><button type="button" class="btn btn-o btn-sm" data-ph-member hidden>Utiliser la photo envoyée par le membre</button><button type="button" class="btn btn-ro btn-sm" data-ph-del hidden>Retirer la photo</button></div></div>'}
+function photoWire(d,look,memberId,folder){d._photo=(look&&look.photo)||null;var pick=d.querySelector('[data-ph-pick]'),del=d.querySelector('[data-ph-del]'),mem=d.querySelector('[data-ph-member]');
+ function state(){del.hidden=!d._photo;if(d._repaint)d._repaint()}
+ pick.addEventListener('click',function(){var f=document.createElement('input');f.type='file';f.accept='image/*';f.addEventListener('change',function(){var file=f.files&&f.files[0];if(!file)return;pick.disabled=true;P.toast('Envoi de la photo…');
+  P.shrink(file,800).then(function(b){return P.uploadPhoto(b,folder)}).then(function(u){d._photo=u;pick.disabled=false;state();P.toast('Photo prête : enregistrez la fiche pour la publier')},function(x){pick.disabled=false;P.fail(x)})});f.click()});
+ del.addEventListener('click',function(){d._photo=null;state()});
+ mem.addEventListener('click',function(){d._photo=mem.getAttribute('data-url');state()});
+ if(memberId)P.list('members','select=photo_url&'+P.eq('id',memberId)).then(function(m){if(m&&m[0]&&m[0].photo_url){mem.setAttribute('data-url',m[0].photo_url);mem.hidden=false}}).catch(function(){});
+ state()}
+function withPhoto(look,d){if(d._photo)look.photo=d._photo;else delete look.photo;return look}
 
 /* ================= PRESTATAIRES ================= */
 V.prestataires=function(v){return H.loadCats().then(function(cats){
@@ -207,11 +218,11 @@ V.prestataires=function(v){return H.loadCats().then(function(cats){
   {k:'about',label:'À propos',type:'textarea',full:1,max:1000},{k:'is_verified',label:'Profil vérifié par Puzzle',type:'bool'},{k:'is_active',label:'Affiché sur le site',type:'bool'}];
  function provForm(r){var isNew=!r,val=Object.assign({price_label:'Sur devis',rating:0,reviews_count:0,missions:0,is_verified:true,is_active:true,category:cats[0],commune:'Ratoma'},r||{},lookToForm(r&&r.look));
   var all=F.concat(LOOK_F);
-  var body='<div style="display:flex;gap:18px;align-items:flex-start"><div class="preview" data-preview></div><div class="muted" style="font-size:13px;line-height:1.5">'+(isNew?'Le prestataire apparaîtra dans « Talents & services » dès qu\'il est enregistré et affiché.':'Identifiant <span class="mono">'+r.id+'</span> · créé le '+fd(r.created_at)+'<br>Les modifications sont visibles sur le site immédiatement.')+'</div></div>'+P.formHtml(all,val)+(isNew?'':'<div class="sec"><h3>Avis clients</h3><div data-revs><span class="muted">Chargement…</span></div></div>');
+  var body='<div style="display:flex;gap:18px;align-items:flex-start"><div class="preview" data-preview></div><div class="muted" style="font-size:13px;line-height:1.5">'+(isNew?'Le prestataire apparaîtra dans « Talents & services » dès qu\'il est enregistré et affiché.':'Identifiant <span class="mono">'+r.id+'</span> · créé le '+fd(r.created_at)+'<br>Les modifications sont visibles sur le site immédiatement.')+'</div></div>'+photoHtml()+P.formHtml(all,val)+(isNew?'':'<div class="sec"><h3>Avis clients</h3><div data-revs><span class="muted">Chargement…</span></div></div>');
   var foot=(isNew?'':'<button class="btn btn-ro" data-del style="margin-right:auto">'+ic('trash',15)+' Supprimer</button>')+'<button class="btn btn-o" data-x>Annuler</button><button class="btn btn-p" data-save>'+(isNew?'Créer':'Enregistrer')+'</button>';
-  var d=P.drawer(isNew?'Nouveau prestataire':esc(r.full_name),body,foot,true);livePreview(d);
+  var d=P.drawer(isNew?'Nouveau prestataire':esc(r.full_name),body,foot,true);livePreview(d);photoWire(d,r&&r.look,r&&r.member_id,'providers');
   d.querySelector('[data-x]').addEventListener('click',P.closeDrawer);
-  d.querySelector('[data-save]').addEventListener('click',function(){var o;try{o=P.readForm(d,all)}catch(x){return P.fail(x)}o.look=formToLook(o,r&&r.look);
+  d.querySelector('[data-save]').addEventListener('click',function(){var o;try{o=P.readForm(d,all)}catch(x){return P.fail(x)}o.look=withPhoto(formToLook(o,r&&r.look),d);
    var p=isNew?P.insert('providers',Object.assign({id:t.rows().reduce(function(m,x){return Math.max(m,x.id)},-1)+1},o)):P.update('providers',P.eq('id',r.id),o);
    p.then(function(){P.closeDrawer();P.toast(isNew?'Prestataire créé':'Prestataire mis à jour');H.stale();reload()},P.fail)});
   var del=d.querySelector('[data-del]');if(del)del.addEventListener('click',function(){P.confirm({title:'Supprimer ce prestataire ?',text:'Ses avis, réservations, conversations et favoris seront aussi supprimés. Pour le retirer temporairement, préférez « Masquer ».',typed:'SUPPRIMER',ok:'Supprimer',danger:1}).then(function(ok){if(ok)P.remove('providers',P.eq('id',r.id)).then(function(){P.closeDrawer();P.toast('Prestataire supprimé');H.stale();reload()},P.fail)})});
@@ -243,10 +254,10 @@ V.rencontres=function(v){
   {k:'interests',label:'Centres d\'intérêt',type:'tags',full:1},{k:'bio',label:'Présentation',type:'textarea',full:1,max:600},
   {k:'is_verified',label:'Profil vérifié',type:'bool'},{k:'is_active',label:'Visible sur le site',type:'bool'},{k:'mutual_demo',label:'Intérêt réciproque automatique (démo)',type:'bool',full:1}];
  function form(r){var isNew=!r,val=Object.assign({relation_type:'Relation sérieuse',is_verified:true,is_active:true,gender:'femme',commune:'Ratoma'},r||{},lookToForm(r&&r.look)),all=F.concat(LOOK_F);
-  var d=P.drawer(isNew?'Nouveau profil Rencontres':esc(r.first_name),'<div style="display:flex;gap:18px;align-items:flex-start"><div class="preview" data-preview></div><div class="muted" style="font-size:13px;line-height:1.5">L\'espace Rencontres est réservé aux adultes. Vérifiez l\'identité et l\'âge avant d\'afficher un profil.</div></div>'+P.formHtml(all,val),
-   (isNew?'':'<button class="btn btn-ro" data-del style="margin-right:auto">'+ic('trash',15)+' Supprimer</button>')+'<button class="btn btn-o" data-x>Annuler</button><button class="btn btn-p" data-save>'+(isNew?'Créer':'Enregistrer')+'</button>',true);livePreview(d);
+  var d=P.drawer(isNew?'Nouveau profil Rencontres':esc(r.first_name),'<div style="display:flex;gap:18px;align-items:flex-start"><div class="preview" data-preview></div><div class="muted" style="font-size:13px;line-height:1.5">L\'espace Rencontres est réservé aux adultes. Vérifiez l\'identité et l\'âge avant d\'afficher un profil.</div></div>'+photoHtml()+P.formHtml(all,val),
+   (isNew?'':'<button class="btn btn-ro" data-del style="margin-right:auto">'+ic('trash',15)+' Supprimer</button>')+'<button class="btn btn-o" data-x>Annuler</button><button class="btn btn-p" data-save>'+(isNew?'Créer':'Enregistrer')+'</button>',true);livePreview(d);photoWire(d,r&&r.look,r&&r.member_id,'rencontres');
   d.querySelector('[data-x]').addEventListener('click',P.closeDrawer);
-  d.querySelector('[data-save]').addEventListener('click',function(){var o;try{o=P.readForm(d,all)}catch(x){return P.fail(x)}if(o.age<18)return P.fail('L\'âge minimum est 18 ans.');o.look=formToLook(o,r&&r.look);
+  d.querySelector('[data-save]').addEventListener('click',function(){var o;try{o=P.readForm(d,all)}catch(x){return P.fail(x)}if(o.age<18)return P.fail('L\'âge minimum est 18 ans.');o.look=withPhoto(formToLook(o,r&&r.look),d);
    var nid='d'+(t.rows().reduce(function(m,x){var n=parseInt(String(x.id).replace(/\D/g,''),10);return isNaN(n)?m:Math.max(m,n)},-1)+1);
    (isNew?P.insert('dating_profiles',Object.assign({id:nid},o)):P.update('dating_profiles',P.eq('id',r.id),o)).then(function(){P.closeDrawer();P.toast(isNew?'Profil créé':'Profil mis à jour');H.stale();reload()},P.fail)});
   var del=d.querySelector('[data-del]');if(del)del.addEventListener('click',function(){P.confirm({title:'Supprimer ce profil ?',text:'Les intérêts et conversations liés seront supprimés.',typed:'SUPPRIMER',ok:'Supprimer',danger:1}).then(function(ok){if(ok)P.remove('dating_profiles',P.eq('id',r.id)).then(function(){P.closeDrawer();P.toast('Profil supprimé');H.stale();reload()},P.fail)})})}
